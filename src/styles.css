@@ -371,6 +371,23 @@
 }
 
 .vr-toast__close:hover { background: rgba(255, 255, 255, 0.28); }
+
+/* 2.8.0: azione dentro il toast («Ricarica la pagina») */
+.vr-toast__action {
+  flex: 0 0 auto;
+  align-self: center;
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  padding: 3px 9px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.vr-toast__action:hover { background: rgba(255, 255, 255, 0.15); }
+.vr-toast__action:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 .vr-toast__close:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 
 .vr-toast--ok { background: var(--vr-ok); }

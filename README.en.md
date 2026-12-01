@@ -5,7 +5,7 @@
 An extension for **Brave and Chrome** that relists your Vinted listings in one click, one at a
 time or in a queue, to bring them back to the top of the results without redoing them by hand.
 
-**Version 2.7.1** · [Changelog (Italian)](CHANGELOG.md) · [Discord community](https://discord.gg/EPsbQCuAkx) ·
+**Version 2.8.0** · [Changelog (Italian)](CHANGELOG.md) · [Discord community](https://discord.gg/EPsbQCuAkx) ·
 [Report a problem](https://github.com/MashaUP/Vinted_Relist/issues/new?template=segnalazione-bug.yml) ·
 [Support development on Ko-fi](https://ko-fi.com/mashaup)
 
@@ -34,7 +34,7 @@ Chrome Web Store**. **Try it first on an item you don't care much about.**
 
 ## Installation
 
-1. Download **`Vinted_Relist-2.7.1.zip`** from the
+1. Download **`Vinted_Relist-2.8.0.zip`** from the
    [GitHub release page](https://github.com/MashaUP/Vinted_Relist/releases) (under "Assets") or
    from the root of the repository.
 2. Extract it **into a permanent folder**, e.g. `Documents\Vinted_Relist` (not the temporary
@@ -54,7 +54,9 @@ Chrome Web Store**. **Try it first on an item you don't care much about.**
 2. **Download the zip**: the popup checks its SHA-256 fingerprint and saves it in Downloads ›
    Vinted Relist. Extract it **into the folder that contains `Vinted_Relist`**, replacing the files
    (the zip already contains the `Vinted_Relist/` folder).
-3. **Install the update**: the extension reloads. Then reload your Vinted tabs (F5).
+3. **Install the update**: since 2.8 the box appears by itself at the top of the popup and the
+   dashboard as soon as the extension sees the new files in the folder. The same box then offers
+   **Reload the Vinted tabs** for pages opened before.
 
 ## Quick guide
 
@@ -132,10 +134,11 @@ Discord or in a bug report.
   shows whether the Vinted tab is ready. "Session expired": log in to Vinted again in that tab.
   "Token not found in any known form": Vinted may have changed the page, send us the diagnostics
   on Discord. A detected profile alone isn't enough to publish.
-- **Phones: Vinted asks you to select the model.** Since 2.6 the model is copied automatically. If
+- **Phones: Vinted asks you to select the model.** Since 2.8 the model is sent in the field Vinted
+  checks, and if Vinted rejects it the extension retries once by itself with the other format. If
   it still happens: open the listing on Vinted › **Edit** › check the model › save, then try again
-  (the extension learns the fields of that category). If that's not enough, send us the
-  diagnostics.
+  (the extension learns the format Vinted uses). If that's not enough, send us the diagnostics:
+  they contain the structure of the model, no personal data.
 - **The queue stops with "Extension problem".** The reason is shown in the pause and in the
   diagnostics. Reloading the Vinted tab is usually enough; then **Resume**. Nothing was sent to
   Vinted.

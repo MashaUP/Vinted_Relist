@@ -295,6 +295,8 @@
       const errore = new Error(detail);
       errore.status = response.status;
       errore.campi = fieldErrors;
+      // 2.8.0: i nomi dei campi da soli, per la riparazione automatica (relist.js).
+      errore.nomiCampi = Array.isArray(payload?.errors) ? payload.errors.map((x) => x?.field).filter((f) => typeof f === "string" && f) : [];
       throw errore;
     }
     return payload;

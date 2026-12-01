@@ -6,6 +6,46 @@ ultime tre leggendo questo file dall'estensione installata.
 Numerazione `x.y.z`: **x** quando cambia il modo di usarla o i dati salvati in modo non
 compatibile, **y** per funzioni nuove, **z** per sole correzioni.
 
+## 2.8.0 · Aggiornamento dall'estensione e modello dei telefoni (1 dicembre 2026)
+
+Minor: una funzione nuova (il riquadro «Installa l'aggiornamento» che compare da solo e la
+riparazione automatica dei rifiuti di Vinted) più una correzione. Nessun permesso nuovo.
+
+### Novità
+- **«Installa l'aggiornamento» compare da solo** in cima al popup e alla dashboard quando c'è
+  qualcosa da ricaricare: hai estratto lo zip nuovo nella cartella ma l'estensione usa ancora il
+  codice di prima; il service worker è rimasto al codice vecchio o non risponde; schede di Vinted
+  aperte prima dell'aggiornamento. Un bottone fa la cosa giusta (ricarica l'estensione, oppure
+  solo le schede vecchie). Se un articolo si sta pubblicando il bottone aspetta; con una coda
+  attiva avvisa che risulterà «interrotta». Sulle pagine di Vinted rimaste con il codice vecchio
+  il messaggio ora ha il bottone «Ricarica la pagina».
+- **Riparazione automatica dei rifiuti di Vinted.** Se Vinted rifiuta la pubblicazione nominando
+  un campo (risposta 4xx: l'annuncio non è stato creato) e quel campo c'è nell'annuncio letto ma
+  non è partito, o è partito in un'altra forma, l'estensione riprova una sola volta con il valore
+  dell'annuncio. Niente valori inventati, mai su 401/403/429, errori del server o esiti incerti.
+  Cosa ha funzionato si ricorda per la categoria: le pubblicazioni successive partono già giuste,
+  e in Notifiche compare «Rifiuto di Vinted riparato da solo».
+
+### Corretto
+- **Telefoni: «model: Sélectionne le modèle de ton article» anche con il modello scelto**
+  (segnalato di nuovo dopo la 2.6.0). *Causa:* il campo che Vinted controlla si chiama `model`, e
+  l'estensione non lo mandava mai: non era tra i campi copiati, e la 2.6.0 mandava solo
+  `ontology_model_id`. Anche il consiglio «Modifica e salva su Vinted» non bastava: imparava il
+  nome del campo ma copiava il modello nella forma di lettura. *Correzione:* `model` parte sempre
+  quando l'annuncio ce l'ha, nella forma di scrittura `{ metadata, suggestion }` (in lettura è
+  `{ type, metadata, name }`): forma dedotta da un progetto pubblico che modifica annunci Vinted,
+  da confermare sul sito vero. Vince la forma vista in un salvataggio vero su Vinted per la stessa
+  categoria (ora si impara anche la forma, non solo il nome); se Vinted rifiuta ancora, la
+  riparazione automatica prova la forma di lettura e ricorda quella giusta. Riprodotto con un
+  test: la 2.7.1 dà esattamente l'errore segnalato.
+- Se il modello manca anche nell'annuncio letto, il messaggio lo dice invece di suggerire un
+  nuovo tentativo inutile.
+
+### Diagnostica
+- «Prepara la diagnostica» e il report completo hanno una sezione **Modello**: per gli ultimi rifiuti,
+  i nomi delle chiavi del modello letto e di quello inviato, il tipo, se c'è l'ontologia, quale
+  forma si è usata e cosa si è riprovato. Mai nomi, titoli o valori.
+
 ## 2.7.1 · Token di sessione letto dalle pagine di Vinted (27 novembre 2026)
 
 Patch: correzione di un bug, nessuna funzione nuova, nessun permesso nuovo.

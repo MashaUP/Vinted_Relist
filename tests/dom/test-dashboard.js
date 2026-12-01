@@ -55,7 +55,7 @@ async function apri({ hash = '', store = {}, risposte = {}, sessione = {}, linkR
       onChanged: { addListener: (f) => cambi.push(f) },
     },
     runtime: { getManifest: () => ({ version: '2.1.0' }), getURL: (p) => `chrome-extension://abc/${p}`,
-      sendMessage: async (m) => { messaggi.push(m); const r = risposte[m.type]; return typeof r === 'function' ? r(m) : r ?? { ok: true }; } },
+      sendMessage: async (m) => { messaggi.push(m); if (m.type === 'vr:versione' && !risposte[m.type]) return { ok: true, build: '2.1.0' }; const r = risposte[m.type]; return typeof r === 'function' ? r(m) : r ?? { ok: true }; } },
     tabs: { create: (o) => schede.push(o.url), query: async () => [] },
     downloads: { download: async (o) => { scaricati.push(o); return 1; } },
   };
@@ -64,6 +64,7 @@ async function apri({ hash = '', store = {}, risposte = {}, sessione = {}, linkR
   w.open = (u) => schede.push(u);
   const richiesteLink = [];
   w.fetch = async (url) => {
+    if (url.startsWith('chrome-extension://abc/manifest.json')) return { ok: true, json: async () => ({ version: '2.1.0' }) };
     if (url === 'chrome-extension://abc/links.json') return { ok: true, status: 200, text: async () => fs.readFileSync(SRC + '../links.json', 'utf8') };
     if (/^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\/links\.json$/.test(url)) {
       richiesteLink.push(url);

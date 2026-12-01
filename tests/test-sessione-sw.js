@@ -27,7 +27,7 @@ global.chrome = {
   idle: { queryState: async () => 'active' },
   tabs: { query: async () => [], get: async (id) => ({ id }), sendMessage: async () => ({}) },
   permissions: { getAll: async () => ({ permissions: [] }), contains: async () => true },
-  runtime: { onMessage: { addListener: (f) => L.message.push(f) }, getURL: (p) => p, getManifest: () => ({ version: '2.7.1', permissions: [], host_permissions: [] }),
+  runtime: { onMessage: { addListener: (f) => L.message.push(f) }, getURL: (p) => p, getManifest: () => ({ version: '2.8.0', permissions: [], host_permissions: [] }),
     onStartup: { addListener() {} }, onInstalled: { addListener() {} } },
   webRequest: { onSendHeaders: { addListener: (f, filtro, extra) => ascoltatori.push({ f, filtro, extra }) }, onBeforeRequest: { addListener() {} } },
 };
@@ -93,8 +93,8 @@ const daScheda = (o) => ({ origin: o, tab: { id: 1, url: `${o}/member/1` } });
   const dominiDi = (arr) => [...new Set(arr.map((u) => (u.match(/www\.vinted\.([a-z.]+)\//) || [])[1]).filter(Boolean))].sort().join();
   const elenco = (f) => { const t = fs.readFileSync(path.join(RADICE, f), 'utf8').match(/\[\s*"it","fr"[^\]]*\]/); return t ? JSON.parse(t[0]).sort().join() : null; };
   const atteso = dominiDi(m.host_permissions);
-  ok('16. stessi 17 siti in manifest (permessi e content script), service worker, popup, dashboard',
-    atteso.split(',').length === 17 && dominiDi(m.content_scripts.flatMap((c) => c.matches)) === atteso && ['background.js', 'src/popup.js', 'src/dashboard.js'].every((f) => elenco(f) === atteso), atteso);
+  ok('16. stessi 17 siti in manifest (permessi e content script), service worker, popup, dashboard, riquadro di aggiornamento',
+    atteso.split(',').length === 17 && dominiDi(m.content_scripts.flatMap((c) => c.matches)) === atteso && ['background.js', 'src/popup.js', 'src/dashboard.js', 'src/aggiorna-ui.js'].every((f) => elenco(f) === atteso), atteso);
   ok('    vinted.fr compreso', atteso.split(',').includes('fr'));
 
   const ko = out.filter((x) => x.includes('FAIL')).length;

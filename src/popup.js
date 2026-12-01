@@ -17,6 +17,8 @@ let eventi = [];
 let tic = null;
 
 el("version").textContent = `v${VERSIONE}`;
+// 2.8.0: «Installa l'aggiornamento» compare da solo se c'è da ricaricare qualcosa.
+window.AggiornaUI?.monta(el("installBox"));
 el("installed").textContent = VERSIONE;
 
 /** Aperto come scheda (per l'import) invece che come popup. */
@@ -541,9 +543,9 @@ el("verify").addEventListener("click", async () => {
 // ------------------------------------------------------------- diagnostica
 
 el("makeDiag").addEventListener("click", async () => {
-  const [impostazioni, { vrEvents = [] }, c] = await Promise.all([
+  const [impostazioni, { vrEvents = [], vrDiagnosiModello = [] }, c] = await Promise.all([
     chrome.storage.local.get(VR.DEFAULTS),
-    chrome.storage.local.get("vrEvents"),
+    chrome.storage.local.get(["vrEvents", "vrDiagnosiModello"]),
     controlli(),
   ]);
   const testo = V.costruisciDiagnostica({
@@ -553,6 +555,7 @@ el("makeDiag").addEventListener("click", async () => {
     eventi: vrEvents,
     controlli: c.map((x) => ({ ok: x.livello !== "warn", livello: x.livello, nome: x.nome, dettaglio: x.dettaglio })),
     ambiente: navigator.userAgent,
+    modello: vrDiagnosiModello,
   });
   el("diagText").value = testo;
   el("diagBox").hidden = false;

@@ -373,6 +373,8 @@ try {
 } catch { /* niente */ }
 
 el("version").textContent = chrome.runtime.getManifest().version;
+// 2.8.0: «Installa l'aggiornamento» compare da solo se c'è da ricaricare qualcosa.
+window.AggiornaUI?.monta(el("installBox"));
 el("checkUpdate").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("src/popup.html#salute") }));
 // Link del progetto da links.json; se la rete manca restano quelli noti, senza avvisi.
 window.LinkChrome?.avvia(document);

@@ -163,6 +163,47 @@
     return { stato: "aggiornata", testo: `Hai l'ultima versione (${installata}).` };
   }
 
+  /**
+   * 2.8.0 — Cosa c'e' da ricaricare. Un'estensione caricata da cartella usa il
+   * codice letto all'ultimo «Ricarica»: dopo aver estratto lo zip nuovo il
+   * manifest sul disco e' gia' nuovo ma quello in uso no; il service worker puo'
+   * restare al codice vecchio; le schede di Vinted aperte prima tengono il loro
+   * content script (scollegato dopo la ricarica).
+   *  caricata: chrome.runtime.getManifest().version (in uso)
+   *  disco: la versione in manifest.json sulla cartella (null se non letta)
+   *  worker: il BUILD del service worker (null = non risponde, undefined = non chiesto)
+   *  schedeVecchie: schede di Vinted con codice diverso o che non rispondono
+   * Un problema alla volta, il piu' a monte: prima l'estensione, poi le schede.
+   */
+  function statoInstallazione({ caricata, disco = undefined, worker = undefined, schedeVecchie = 0 } = {}) {
+    if (disco && caricata && disco !== caricata) {
+      const nuova = confrontaVersioni(disco, caricata) === 1;
+      return { tipo: nuova ? "cartella-nuova" : "cartella-diversa", azione: "estensione", disco, caricata,
+        testo: nuova ? `Nella cartella c'è Vinted Relist ${disco}, in uso c'è ancora la ${caricata}.` : `Nella cartella c'è la versione ${disco}, in uso la ${caricata}.`,
+        bottone: nuova ? "Installa l'aggiornamento" : "Ricarica l'estensione" };
+    }
+    if (worker === null) {
+      return { tipo: "worker-muto", azione: "estensione", testo: "Il service worker dell'estensione non risponde.", bottone: "Ricarica l'estensione" };
+    }
+    if (worker && caricata && worker !== caricata) {
+      return { tipo: "worker-vecchio", azione: "estensione", worker, caricata,
+        testo: `Aggiornamento a metà: il service worker usa ancora il codice ${worker}, l'estensione è la ${caricata}.`, bottone: "Ricarica l'estensione" };
+    }
+    if (schedeVecchie > 0) {
+      return { tipo: "schede-vecchie", azione: "schede", n: schedeVecchie,
+        testo: schedeVecchie === 1 ? "Una scheda di Vinted ha il codice di prima dell'aggiornamento." : `${schedeVecchie} schede di Vinted hanno il codice di prima dell'aggiornamento.`,
+        bottone: schedeVecchie === 1 ? "Ricarica la scheda di Vinted" : "Ricarica le schede di Vinted" };
+    }
+    return { tipo: "ok" };
+  }
+
+  /** Ricaricare mentre un articolo si pubblica lo lascerebbe «da verificare». */
+  function bloccoRicarica(coda) {
+    if (coda?.running && coda.state === "working") return { bloccato: true, testo: "Un articolo è in pubblicazione proprio ora: aspetta che finisca o metti in pausa la coda." };
+    if (coda?.running) return { bloccato: false, testo: "C'è una coda attiva: dopo la ricarica risulterà «interrotta» e andrà ripresa con Riprendi." };
+    return { bloccato: false, testo: "" };
+  }
+
   /** "## 2.0.0 · titolo (17 ottobre 2026)" → sezioni del changelog. */
   function sezioniChangelog(md, quante = 3) {
     const sezioni = [];
@@ -204,7 +245,17 @@
    * Testo da incollare quando chiedi aiuto. Si costruisce da dati gia'
    * locali, e si mostra prima di copiarlo.
    */
-  function costruisciDiagnostica({ versione, impostazioni = {}, coda = null, eventi = [], controlli = [], ambiente = "" }) {
+  /** 2.8.0: una riga per il modello all'ultimo rifiuto: solo nomi di chiavi e tipo. */
+  function rigaModello(d) {
+    const lista = (v) => (Array.isArray(v) ? v.join(",") || "vuoto" : v == null ? "null" : String(v));
+    const quando = d?.at ? new Date(d.at).toISOString().replace("T", " ").slice(0, 16) : "?";
+    const l = d?.lettura;
+    const lettura = l && typeof l === "object" ? `chiavi ${lista(l.chiavi)}, tipo ${l.tipo ?? "null"}, metadata ${lista(l.metadata)}` : lista(l);
+    return `  ${quando} categoria ${d?.catalogo ?? "?"} · letto: ${lettura} · ontologia: ${d?.ontologia?.modello ? "sì" : "no"} · inviato: ${lista(d?.inviato)} · forma: ${d?.forma ?? "?"}` +
+      (d?.riparazione ? ` · riprovato con: ${lista(d.riparazione)}` : "");
+  }
+
+  function costruisciDiagnostica({ versione, impostazioni = {}, coda = null, eventi = [], controlli = [], ambiente = "", modello = [] }) {
     const righe = [`Vinted Relist ${versione}`, `Ambiente: ${ripulisci(ambiente) || "sconosciuto"}`, ""];
 
     righe.push("Impostazioni:");
@@ -229,6 +280,11 @@
     // 2.7.0: «--» per le righe solo informative (prima uscivano come «ok»)
     const SEGNO = { ok: "ok", info: "--", warn: "!!" };
     for (const c of controlli) righe.push(`  ${SEGNO[c.livello] || (c.ok ? "ok" : "!!")} ${c.nome}: ${ripulisci(c.dettaglio)}`);
+
+    if (Array.isArray(modello) && modello.length) {
+      righe.push("", "Modello (ultimi rifiuti di Vinted, solo struttura):");
+      for (const d of modello.slice(0, 5)) righe.push(ripulisci(rigaModello(d)));
+    }
 
     righe.push("", "Eventi recenti:");
     const recenti = eventi.slice(0, 10);
@@ -273,7 +329,7 @@
   const api = {
     REPO, RAMO, daNotificare, ePrerelease, differenzeRapporti, URL_VERSIONE, URL_REPO, urlRaw, urlVersione, urlLinks, urlRepo, urlRelease, urlZip,
     puoControllare, erroreGithub, erroreDownload, sha256, verificaZip, MAX_ZIP, ATTESA_CONTROLLO_MS,
-    confrontaVersioni, leggiVersioneRemota, statoAggiornamento, sezioniChangelog,
+    confrontaVersioni, leggiVersioneRemota, statoAggiornamento, statoInstallazione, bloccoRicarica, sezioniChangelog,
     costruisciDiagnostica, ripulisci,
   };
 

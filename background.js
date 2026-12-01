@@ -52,7 +52,7 @@ const V = self.Versione;
  * memoria file vecchi dopo un aggiornamento, si vede (e si dice) invece di
  * fallire con un errore generico.
  */
-const BUILD = "2.7.1";
+const BUILD = "2.8.0";
 const AVVIO_SW = Date.now();
 
 // ------------------------------------------------------------ registro errori
@@ -340,12 +340,62 @@ const neutro = (v) =>
   v == null || v === false || v === "" ||
   (Array.isArray(v) ? v.length === 0 : typeof v === "object" && Object.keys(v).length === 0);
 
+const CAMPI_CON_FORMA = ["model"];
+function formeDi(item) {
+  const forme = {};
+  for (const campo of CAMPI_CON_FORMA) {
+    const v = item?.[campo];
+    if (v && typeof v === "object" && !Array.isArray(v)) forme[campo] = Object.keys(v).filter((k) => /^[a-z][a-z0-9_]{0,40}$/i.test(k)).slice(0, 20);
+  }
+  return forme;
+}
+
+/**
+ * 2.8.0 — Cosa ha funzionato riparando un rifiuto di Vinted, per categoria: i
+ * campi aggiunti e la forma del modello. Solo nomi, nessun valore.
+ */
+const MAX_RIPARAZIONI = 40;
+async function ricordaRiparazione(m) {
+  const cat = String(m?.catalogId ?? "");
+  if (!/^\d{1,10}$/.test(cat)) return { ok: false };
+  const campi = (Array.isArray(m.campi) ? m.campi : []).map(String).filter((c) => /^[a-z][a-z0-9_]{0,40}$/i.test(c)).slice(0, 20);
+  const forma = m.formaModello === "lettura" ? "lettura"
+    : Array.isArray(m.formaModello) ? m.formaModello.map(String).filter((k) => /^[a-z][a-z0-9_]{0,40}$/i.test(k)).slice(0, 20) : null;
+  const { itemRepairs = {} } = await chrome.storage.local.get("itemRepairs");
+  const prima = itemRepairs[cat] || {};
+  itemRepairs[cat] = { campi: [...new Set([...(prima.campi || []), ...campi])], formaModello: forma ?? prima.formaModello ?? null, at: Date.now() };
+  const voci = Object.entries(itemRepairs).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_RIPARAZIONI);
+  await chrome.storage.local.set({ itemRepairs: Object.fromEntries(voci) });
+  await registraEvento({ kind: "info", title: "Rifiuto di Vinted riparato da solo", text: `Categoria ${cat}: ${campi.join(", ")}. Le prossime pubblicazioni di questa categoria partono già così.` }).catch(() => {});
+  return { ok: true };
+}
+
+/** Struttura del modello all'ultimo rifiuto (ultime 5): nomi delle chiavi e tipo, mai valori. */
+async function ricordaDiagnosiModello(d) {
+  const chiavi = (v) => (Array.isArray(v) ? v.map(String).filter((k) => /^[a-z][a-z0-9_]{0,40}$/i.test(k)).slice(0, 20) : v == null ? null : String(v).slice(0, 20));
+  const voce = {
+    at: Date.now(),
+    catalogo: /^\d{1,10}$/.test(String(d?.catalogo ?? "")) ? String(d.catalogo) : null,
+    lettura: d?.lettura && typeof d.lettura === "object" ? { chiavi: chiavi(d.lettura.chiavi), tipo: typeof d.lettura.tipo === "string" ? d.lettura.tipo.slice(0, 20) : null, metadata: chiavi(d.lettura.metadata) } : d?.lettura == null ? null : String(d.lettura).slice(0, 20),
+    ontologia: { modello: Boolean(d?.ontologia?.modello), serie: Boolean(d?.ontologia?.serie) },
+    inviato: chiavi(d?.inviato),
+    forma: ["vinted", "riparazione", "dedotta"].includes(d?.forma) ? d.forma : null,
+    riparazione: chiavi(d?.riparazione),
+  };
+  const { vrDiagnosiModello = [] } = await chrome.storage.local.get("vrDiagnosiModello");
+  await chrome.storage.local.set({ vrDiagnosiModello: [voce, ...vrDiagnosiModello].slice(0, 5) });
+  return { ok: true };
+}
+
 async function ricordaFormatoCategoria(item, fields) {
   if (item?.catalog_id == null) return;
   const { itemFormats = {} } = await chrome.storage.local.get("itemFormats");
   itemFormats[String(item.catalog_id)] = {
     campi: fields,
     neutri: fields.filter((campo) => neutro(item[campo])),
+    // 2.8.0: forma dei campi-oggetto che Vinted manda davvero (solo i nomi delle chiavi),
+    // per esempio model: ["metadata", "suggestion"]. Serve a scrivere il modello come Vinted.
+    forme: formeDi(item),
     at: Date.now(),
   };
   const voci = Object.entries(itemFormats).sort((a, b) => b[1].at - a[1].at).slice(0, MAX_FORMATI_CATEGORIA);
@@ -535,6 +585,21 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   // Esito dell'ultima lettura del token, per la Salute e il report: mai il valore.
+  // 2.8.0: riparazione automatica riuscita e struttura del modello all'ultimo rifiuto.
+  if (message?.type === "vr:ricordaRiparazione") {
+    ricordaRiparazione(message).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  if (message?.type === "vr:diagnosiModello") {
+    ricordaDiagnosiModello(message.dati).then(sendResponse, () => sendResponse({ ok: false }));
+    return true;
+  }
+  // 2.8.0: versione del codice del service worker, per «aggiornamento a metà».
+  if (message?.type === "vr:versione") {
+    sendResponse({ ok: true, build: BUILD, manifest: chrome.runtime.getManifest().version });
+    return false;
+  }
+
   if (message?.type === "vr:statoSessione") {
     const origine = origineDelMittente(sender, message);
     if (!origine || !ESITI_SESSIONE.has(message.esito)) {
@@ -2140,6 +2205,12 @@ async function rapportoDiagnostico() {
       const da = (t) => (t ? Math.round((ora - t) / 1000) : null);
       return { utenteNoto: dati.userId != null, ultimaRichiestaDaS: da(v?.at), ultimaPaginaDaS: da(v?.atPagina), ultimaApiDaS: da(v?.atApi), cookie: v?.cookie || null, dominio: v?.dominio || null, build: v?.build || null };
     })(),
+    // 2.8.0: modello dei telefoni — struttura all'ultimo rifiuto, riparazioni ricordate, forme imparate (solo nomi)
+    modello: {
+      ultimiRifiuti: (dati.vrDiagnosiModello || []).map((d) => ({ ...d, daS: Math.round((ora - d.at) / 1000), at: undefined })),
+      riparazioni: Object.entries(dati.itemRepairs || {}).map(([cat, r]) => ({ catalogo: cat, campi: r.campi, formaModello: r.formaModello })),
+      formeImparate: Object.entries(dati.itemFormats || {}).filter(([, f]) => f?.forme && Object.keys(f.forme).length).map(([cat, f]) => ({ catalogo: cat, forme: f.forme })),
+    },
     coda: coda ? {
       schema: coda.v ?? null, batch: Array.isArray(coda.batches) ? coda.batches.length : 0, attiva: Boolean(coda.running), stato: coda.state ?? null,
       articoli: (coda.items || []).length, perStato: conta, campiArticolo: campi, problemiStruttura: C.controllaStruttura(coda).map((p) => p.codice),

@@ -1,7 +1,7 @@
 # Vinted Relist — documentazione tecnica
 
 Com'è fatta l'estensione, le regole da non rompere e cosa non è verificato su Vinted reale.
-Aggiornata alla **2.7.1**. La storia delle scelte e dei bug è nel [CHANGELOG](../CHANGELOG.md);
+Aggiornata alla **2.8.0**. La storia delle scelte e dei bug è nel [CHANGELOG](../CHANGELOG.md);
 i link del progetto in [LINK.md](LINK.md); dati trattati e privacy in [SECURITY.md](../SECURITY.md).
 
 ## 1. Architettura
@@ -74,6 +74,26 @@ vuoti si riempiono solo se tutti gli altri tuoi articoli con lo stesso `catalog_
 hanno e un valore ha almeno il 60%. Il formato appreso è per categoria (`itemFormats`). Telefoni:
 `ontology_model_id` / `ontology_collection_id`.
 
+**Modello dei telefoni e riparazione (2.8.0):** il campo che Vinted valida è `model`. In lettura
+è `{ type, metadata, name? }`, in scrittura `{ metadata, suggestion }` (`suggestion` = il nome
+scritto a mano quando `type` è `"other"`): forme dedotte, vedi [SITE_NOTES.md](SITE_NOTES.md).
+`VR.formaModello(catalogo)` sceglie: forma vista in un salvataggio vero (`itemFormats[c].forme.model`,
+imparata da `onBeforeRequest` con i soli nomi delle chiavi), poi quella riuscita in una riparazione
+(`itemRepairs[c].formaModello`), poi la dedotta. `VR.riparaBozza` su un 4xx con `errors[].field`
+(non 401/403/404/429, non 5xx né incerto): `model` → l'altra forma; altri campi → stesso nome o
+`nome_id` dall'annuncio letto. Un solo nuovo tentativo (`creaConRiparazione`), poi
+`vr:ricordaRiparazione` → `itemRepairs`. Ogni rifiuto per il modello manda `vr:diagnosiModello`
+(chiavi, tipo, ontologia sì/no, forma usata) → `vrDiagnosiModello` (ultimi 5), nel report e in
+«Prepara la diagnostica».
+
+**Installa l'aggiornamento (2.8.0):** `aggiorna-ui.js` nel popup e nella dashboard confronta
+`getManifest().version` (in uso) con `manifest.json` letto dal disco, il `BUILD` del service worker
+(`vr:versione`) e quello delle schede di Vinted (`vr:ping`; nessuna risposta = scollegata).
+`Versione.statoInstallazione` sceglie un problema alla volta (cartella → worker → schede);
+`Versione.bloccoRicarica` ferma il bottone se un articolo si sta pubblicando. Sulle pagine il
+content script confronta `VR.BUILD` con il service worker all'avvio e mostra il toast con «Ricarica
+la pagina».
+
 **Ripubblica da Vintory (2.5):** contratto `vintory-relist` schema 2 (`docs/RELIST_BRIDGE.md` nel
 repository di Vintory). ZIP letto senza librerie (`vintory-zip.js`), controlli puri
 (`vintory-logica.js`), foto in IndexedDB (`vintory-db.js`), stato su Vinted riletto anche al
@@ -101,7 +121,7 @@ redirect verso raw non ha CORS. Chiavi dei link: `bugs`, `ideas` (le vecchie `bu
 `vrQueueArchive` (10), `vrQueuePrimaRiparazione`; `vrOp:<id>` (giornali, potati a 14 giorni);
 `vrSnapshots` (60), `vrHistory` (30 giorni), `qualityScores`; `vrEvents` (150), `vrErrori` (50);
 `queueDraft`, `queueTemplates` (20), `editorDrafts`, `vrBackup:<id>`; `updateCheck`,
-`updateNotified`, `vrLinks`, `vrVisto`, `vintoryOrigine`, `lingua`.
+`updateNotified`, `vrLinks`, `vrVisto`, `vintoryOrigine`, `lingua`, `itemRepairs` (riparazioni per categoria, solo nomi), `vrDiagnosiModello` (struttura del modello agli ultimi 5 rifiuti).
 
 `chrome.storage.session`: `vrTokens` (CSRF, anon-id, per sito), `vrSessione` (esito dell'ultima lettura per sito, senza valori), `vrQueueStep`. Mai in `local`, nei log,
 negli eventi o nella diagnostica. IndexedDB `vintoryImport`: foto importate da Vintory.
@@ -110,7 +130,7 @@ negli eventi o nella diagnostica. IndexedDB `vintoryImport`: foto importate da V
 
 | Cosa | Se è diverso |
 |---|---|
-| Nome del campo del modello dei telefoni in pubblicazione (`ontology_model_id`) | Vinted chiede il modello; una modifica a mano di un telefono lo fa imparare |
+| Forma di `model` in lettura `{ type, metadata, name }` e in scrittura `{ metadata, suggestion }` | la riparazione prova l'altra forma; un salvataggio a mano su Vinted insegna quella vera; la diagnostica mostra le chiavi |
 | Risposta per un annuncio eliminato (404 atteso) e per uno venduto (Vintory) | lo stato risulta «non chiaro» e l'annuncio resta fuori |
 | `/api/v2/wardrobe/<id>/items` per la verifica degli incerti | «non riesco a leggere»: l'articolo resta da verificare |
 | Bollino «Venduto» e zone escluse nel DOM | il controllo dei dati (`is_closed`, `item_closing_action`) ferma comunque |
@@ -148,6 +168,7 @@ node tests/valida-link.js    # controlla un links.json prima di pubblicarlo
 | Coda nel service worker | `test-13`, `test-14`, `test-17`, `test-coda`, `test-coda2`, `test-coda-logica`, `test-coda-dinamica`, `test-gara`, `test-annulla`, `test-batch`, `test-ripubblica-ora`, `test-240` |
 | Esiti incerti e permesso | `test-esito-incerto`, `test-pagina-coda`, `test-permesso` |
 | Account e proprietà | `test-proprietario`, `test-account` |
+| Modello e riparazione | `test-modello` (forma di scrittura, forma imparata, riparazione, limiti, diagnostica), `test-280` (service worker, stato dell'installazione) |
 | Token di sessione | `test-sessione` (fonti, forme, errori, 403/401, prova della Salute), `test-sessione-sw` (per sito, rifiutati, esiti, report, domini) |
 | Inventario e dashboard | `test-armadio`, `test-analisi`, `test-qualita`, `test-geometria`, `dom/test-dashboard` |
 | Vintory | `test-vintory` (con `VINTORY_ZIP` anche un'esportazione vera), `test-vintory-sw` |

@@ -43,7 +43,7 @@ function apri({ html = paginaVuota, origine = 'https://www.vinted.fr', sw = {}, 
         }
         return { ok: true };
       },
-      getManifest: () => ({ version: '2.7.1' }),
+      getManifest: () => ({ version: '2.8.0' }),
     },
   };
   w.VR = { settings: {}, log() {}, warn() {}, cookie: (n) => (cookie.match(new RegExp(`(?:^|; )${n}=([^;]*)`)) || [])[1] || null };

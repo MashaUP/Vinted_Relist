@@ -46,7 +46,7 @@ Non aprire una issue pubblica per una vulnerabilità. Scrivi in privato all'auto
 repository GitHub, se è attivo. Indica versione, browser e i passi per riprodurre il problema.
 
 **Non mandare mai** cookie, token, password o il contenuto di `chrome.storage`: il report
-diagnostico del popup (Salute › Prepara diagnostica) basta e non contiene segreti.
+diagnostico del popup (Salute › Prepara la diagnostica) basta e non contiene segreti.
 
 Si corregge l'ultima versione pubblicata; le correzioni escono come versione PATCH con il
 CHANGELOG che spiega sintomo, causa e correzione.

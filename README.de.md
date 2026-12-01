@@ -6,7 +6,7 @@ Erweiterung für **Brave und Chrome**, die Ihre Vinted-Anzeigen mit einem Klick 
 einzeln oder in einer Warteschlange –, damit sie wieder oben in den Ergebnissen erscheinen, ohne
 dass Sie sie von Hand neu anlegen müssen.
 
-**Version 2.7.1** · [Neuigkeiten (auf Italienisch)](CHANGELOG.md) · [Discord-Community](https://discord.gg/EPsbQCuAkx) ·
+**Version 2.8.0** · [Neuigkeiten (auf Italienisch)](CHANGELOG.md) · [Discord-Community](https://discord.gg/EPsbQCuAkx) ·
 [Problem melden](https://github.com/MashaUP/Vinted_Relist/issues/new?template=segnalazione-bug.yml) ·
 [Entwicklung auf Ko-fi unterstützen](https://ko-fi.com/mashaup)
 
@@ -36,7 +36,7 @@ im Chrome Web Store**. **Probieren Sie sie zuerst an einem unwichtigen Artikel a
 
 ## Installation
 
-1. Laden Sie **`Vinted_Relist-2.7.1.zip`** von der
+1. Laden Sie **`Vinted_Relist-2.8.0.zip`** von der
    [Release-Seite auf GitHub](https://github.com/MashaUP/Vinted_Relist/releases) (unter „Assets“)
    oder aus dem Hauptverzeichnis des Repositorys herunter.
 2. Entpacken Sie sie **in einen dauerhaften Ordner**, z. B. `Dokumente\Vinted_Relist` (nicht in
@@ -58,7 +58,9 @@ im Chrome Web Store**. **Probieren Sie sie zuerst an einem unwichtigen Artikel a
 2. **Zip herunterladen**: das Popup prüft den SHA-256-Fingerabdruck und speichert die Datei unter
    Downloads › Vinted Relist. **In den Ordner entpacken, der `Vinted_Relist` enthält**, die Dateien
    ersetzend (die Zip-Datei enthält bereits den Ordner `Vinted_Relist/`).
-3. **Update installieren**: die Erweiterung lädt neu. Danach die Vinted-Tabs neu laden (F5).
+3. **Update installieren**: seit 2.8 erscheint der Kasten von selbst oben im Popup und im Dashboard,
+   sobald die Erweiterung die neuen Dateien im Ordner sieht. Derselbe Kasten bietet danach
+   **Vinted-Tabs neu laden** für Seiten an, die vorher geöffnet waren.
 
 ## Kurzanleitung
 
@@ -145,10 +147,12 @@ können sie auf Discord oder in einer Fehlermeldung einfügen.
   Vinted anmelden. „Token in keiner bekannten Form gefunden“: Vinted hat die Seite vielleicht
   geändert, schicken Sie uns die Diagnose auf Discord. Ein erkanntes Profil allein reicht zum
   Veröffentlichen nicht.
-- **Handys: Vinted verlangt, das Modell auszuwählen.** Seit 2.6 wird das Modell automatisch
-  übernommen. Passiert es trotzdem: die Anzeige auf Vinted öffnen › **Bearbeiten** › Modell prüfen ›
-  speichern, dann erneut versuchen (die Erweiterung lernt die Felder dieser Kategorie). Reicht das
-  nicht, schicken Sie uns die Diagnose.
+- **Handys: Vinted verlangt, das Modell auszuwählen.** Seit 2.8 geht das Modell in dem Feld raus,
+  das Vinted prüft, und lehnt Vinted es ab, versucht die Erweiterung es einmal von selbst mit der
+  anderen Form. Passiert es trotzdem: die Anzeige auf Vinted öffnen › **Bearbeiten** › Modell
+  prüfen › speichern, dann erneut versuchen (die Erweiterung lernt die Form, die Vinted verwendet).
+  Reicht das nicht, schicken Sie uns die Diagnose: sie enthält die Struktur des Modells, keine
+  persönlichen Daten.
 - **Die Warteschlange hält mit „Problem der Erweiterung“ an.** Der Grund steht in der Pause und in
   der Diagnose. Meist reicht es, den Vinted-Tab neu zu laden; dann **Fortsetzen**. Es wurde nichts
   an Vinted gesendet.

@@ -5,7 +5,7 @@
 Extension pour **Brave et Chrome** qui republie vos annonces Vinted en un clic, une par une ou en
 file d'attente, pour les remettre en tête des résultats sans les refaire à la main.
 
-**Version 2.7.1** · [Nouveautés (en italien)](CHANGELOG.md) · [Communauté Discord](https://discord.gg/EPsbQCuAkx) ·
+**Version 2.8.0** · [Nouveautés (en italien)](CHANGELOG.md) · [Communauté Discord](https://discord.gg/EPsbQCuAkx) ·
 [Signaler un problème](https://github.com/MashaUP/Vinted_Relist/issues/new?template=segnalazione-bug.yml) ·
 [Soutenir le développement sur Ko-fi](https://ko-fi.com/mashaup)
 
@@ -34,7 +34,7 @@ pas sur le Chrome Web Store**. **Essayez-la d'abord sur un article peu important
 
 ## Installation
 
-1. Téléchargez **`Vinted_Relist-2.7.1.zip`** depuis la
+1. Téléchargez **`Vinted_Relist-2.8.0.zip`** depuis la
    [page des versions sur GitHub](https://github.com/MashaUP/Vinted_Relist/releases) (rubrique
    « Assets ») ou depuis la racine du dépôt.
 2. Extrayez-le **dans un dossier permanent**, par ex. `Documents\Vinted_Relist` (pas dans le
@@ -56,7 +56,9 @@ pas sur le Chrome Web Store**. **Essayez-la d'abord sur un article peu important
 2. **Téléchargez le zip** : le popup vérifie son empreinte SHA-256 et l'enregistre dans
    Téléchargements › Vinted Relist. Extrayez-le **dans le dossier qui contient `Vinted_Relist`**, en
    remplaçant les fichiers (le zip contient déjà le dossier `Vinted_Relist/`).
-3. **Installer la mise à jour** : l'extension se recharge. Rechargez ensuite les onglets Vinted (F5).
+3. **Installer la mise à jour** : depuis la 2.8, l'encadré apparaît tout seul en haut du popup et du
+   tableau de bord dès que l'extension voit les nouveaux fichiers dans le dossier. Le même encadré
+   propose ensuite **Recharger les onglets Vinted** pour les pages ouvertes avant.
 
 ## Guide rapide
 
@@ -141,10 +143,12 @@ pouvez le coller sur Discord ou dans un signalement.
   **« Session »** indique si l'onglet Vinted est prêt. « Session expirée » : reconnectez-vous à
   Vinted dans cet onglet. « Jeton introuvable sous une forme connue » : Vinted a peut-être changé
   la page, envoyez-nous le diagnostic sur Discord. Un profil détecté ne suffit pas pour publier.
-- **Téléphones : Vinted demande de sélectionner le modèle.** Depuis la 2.6, le modèle est repris
-  automatiquement. Si cela arrive encore : ouvrez l'annonce sur Vinted › **Modifier** › vérifiez
-  le modèle › enregistrez, puis réessayez (l'extension apprend les champs de cette catégorie). Si
-  cela ne suffit pas, envoyez-nous le diagnostic.
+- **Téléphones : Vinted demande de sélectionner le modèle.** Depuis la 2.8, le modèle part dans le
+  champ que Vinted vérifie, et si Vinted le refuse l'extension réessaie toute seule une fois avec
+  l'autre forme. Si cela arrive encore : ouvrez l'annonce sur Vinted › **Modifier** › vérifiez le
+  modèle › enregistrez, puis réessayez (l'extension apprend la forme utilisée par Vinted). Si cela
+  ne suffit pas, envoyez-nous le diagnostic : il contient la structure du modèle, sans données
+  personnelles.
 - **La file s'arrête avec « Problème de l'extension ».** La raison est indiquée dans la pause et
   dans le diagnostic. Recharger l'onglet Vinted suffit généralement ; puis **Reprendre**. Rien
   n'avait été envoyé à Vinted.

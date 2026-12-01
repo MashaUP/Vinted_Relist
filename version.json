@@ -1,12 +1,12 @@
 {
-  "version": "2.7.1",
-  "date": "2026-11-27",
-  "zip": "Vinted_Relist-2.7.1.zip",
-  "sha256": "4fc3d1493ee892ccc1b85d16cf17fe82787e94aff3048191c7f0c4e0a8464fcd",
+  "version": "2.8.0",
+  "date": "2026-12-01",
+  "zip": "Vinted_Relist-2.8.0.zip",
+  "sha256": "1a47e244b3994bb73a497ba504501f9c49baec5dc839405e847c69df731ea215",
   "notes": [
-    "Corretto «Token CSRF non trovato» con il profilo rilevato: il token di sessione si legge anche dai dati delle pagine di Vinted",
-    "Token di sessione tenuti per sito (vinted.fr, vinted.it…) e scartati quando Vinted li rifiuta",
-    "Errori di sessione distinti: sessione scaduta, pagina non letta, token non trovato, estensione che non risponde",
-    "Salute › «Sessione»: dice se la scheda di Vinted è davvero pronta, non solo se l'account è stato visto"
+    "Riquadro «Installa l'aggiornamento» che compare da solo: zip nuovo estratto ma non ancora caricato, service worker rimasto indietro, schede di Vinted con il codice di prima",
+    "Telefoni: il modello ora parte davvero (campo «model»), corretto «Sélectionne le modèle» anche con il modello scelto",
+    "Se Vinted rifiuta un annuncio per un campo che l'annuncio ha, l'estensione riprova una volta da sola e ricorda cosa ha funzionato",
+    "Diagnostica: struttura del modello all'ultimo rifiuto, senza dati personali"
   ]
 }

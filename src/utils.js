@@ -24,7 +24,8 @@
     autoRuleMax: 5,
     photoFormat: null,        // formato multipart imparato dagli upload di Vinted
     itemFormat: null,         // campi del payload annuncio imparati da una modifica (l'ultima)
-    itemFormats: {},          // catalog_id → { campi, neutri }: lo stesso, separato per categoria
+    itemFormats: {},          // catalog_id → { campi, neutri, forme }: lo stesso, separato per categoria
+    itemRepairs: {},          // catalog_id → { campi, formaModello }: cosa ha funzionato riparando un rifiuto di Vinted (2.8.0)
     toastsEnabled: true,      // i toast di errore e di esito incerto compaiono comunque
     toastDuration: "normal",  // "normal" | "long" (durate raddoppiate)
     consoleBridge: false,     // espone VR nella console della pagina, solo lettura
@@ -35,7 +36,7 @@
   VR.settings = { ...VR.DEFAULTS };
 
   /** Versione del codice della pagina: va con la richiesta di permesso e nella diagnostica. */
-  VR.BUILD = "2.7.1";
+  VR.BUILD = "2.8.0";
 
   /** itemId → comandi della sua barra, cosi' la coda puo' aggiornare le card. */
   VR.bars = new Map();
@@ -126,7 +127,12 @@
     if (!t) {
       const testo = VR.h("span", { class: "vr-toast__text" });
       const chiudi = VR.h("button", { class: "vr-toast__close", type: "button", "aria-label": "Chiudi" }, "×");
-      const nodo = VR.h("div", { class: "vr-toast" }, testo, chiudi);
+      // 2.8.0: un'azione facoltativa, per esempio «Ricarica la pagina».
+      const azione = opts.azione?.testo
+        ? VR.h("button", { class: "vr-toast__action", type: "button" }, opts.azione.testo)
+        : null;
+      if (azione) azione.addEventListener("click", () => { try { opts.azione.onClick(); } catch { /* niente */ } });
+      const nodo = VR.h("div", { class: "vr-toast" }, testo, ...(azione ? [azione] : []), chiudi);
       t = { nodo, testo, timer: null, resta: 0, partito: 0 };
 
       t.remove = () => {

@@ -406,8 +406,15 @@
    * un libro con il payload di una giacca produce soltanto falsi allarmi.
    */
   /** Vinted ha rifiutato perche' manca il modello? (in qualunque lingua del sito) */
-  VR.chiedeModello = (e) => !e?.incerto && /\bmod(el|èle|ele|ell|elo|ello)\w*|ontology/i.test(`${e?.message || ""} ${(e?.campi || []).join(" ")}`);
-  VR.CONSIGLIO_MODELLO = "Vinted chiede il modello dell'articolo. Apri l'annuncio su Vinted, «Modifica», controlla che il modello sia scelto e salva: l'estensione impara così i campi di questa categoria. Poi riprova; se non basta, manda il report diagnostico (popup › Diagnostica).";
+  VR.chiedeModello = (e) => !e?.incerto && (nomiCampi(e).includes("model") || /\bmod(el|èle|ele|ell|elo|ello)\w*|ontology/i.test(`${e?.message || ""} ${(e?.campi || []).join(" ")}`));
+  VR.CONSIGLIO_MODELLO = "Vinted chiede il modello anche dopo il nuovo tentativo automatico con i dati dell'annuncio. Apri l'annuncio su Vinted, «Modifica», controlla che il modello sia scelto e salva: l'estensione impara così la forma che usa Vinted. Poi riprova; se non basta, manda la diagnostica (Salute › Prepara la diagnostica): contiene la struttura del modello, senza dati personali.";
+  VR.CONSIGLIO_SENZA_MODELLO = "Vinted chiede il modello, ma l'annuncio letto da Vinted non lo contiene: aprilo su Vinted, «Modifica», scegli il modello e salva, poi riprova.";
+
+  /** Nomi dei campi rifiutati da Vinted: errors[].field, oppure «campo: messaggio». */
+  function nomiCampi(e) {
+    if (Array.isArray(e?.nomiCampi) && e.nomiCampi.length) return e.nomiCampi.map(String);
+    return (e?.campi || []).map((c) => String(c).split(":")[0].trim()).filter((c) => /^[a-z][a-z0-9_]*$/i.test(c));
+  }
 
   VR.formatoPerCategoria = (catalogId) => {
     const L = VR.editorLogica;
@@ -566,6 +573,47 @@
     const n = typeof v === "object" && v ? v.id : v;
     return n != null && n !== "" && Number.isInteger(Number(n)) && Number(n) > 0 ? Number(n) : null;
   };
+  /**
+   * 2.8.0 — Il campo che Vinted controlla si chiama `model` (errore «model:
+   * Sélectionne le modèle de ton article»). Fino alla 2.7.1 non si mandava mai:
+   * non era tra i campi copiati, e la 2.6.0 mandava solo ontology_model_id.
+   * In lettura `model` e' { type, metadata, name? }, in scrittura
+   * { metadata, suggestion } — suggestion e' il nome scritto a mano quando type
+   * e' "other". Forma DEDOTTA da raine/flea (listing_edit_payload.rs,
+   * project_model), non misurata. Vince, nell'ordine: la forma vista in una
+   * richiesta vera di Vinted per la stessa categoria (salvataggio a mano), quella
+   * che ha gia' funzionato con la riparazione automatica, quella dedotta.
+   */
+  const FORMA_MODELLO_DEDOTTA = ["metadata", "suggestion"];
+  const copia = (v) => (v === undefined ? null : JSON.parse(JSON.stringify(v)));
+  VR.formaModello = (catalogId) => {
+    const cat = String(catalogId);
+    const imparata = VR.settings.itemFormats?.[cat]?.forme?.model;
+    if (Array.isArray(imparata) && imparata.length) return { forma: imparata, fonte: "vinted" };
+    const campione = VR.settings.itemFormat?.sample;
+    if (campione && String(campione.catalog_id) === cat && campione.model && typeof campione.model === "object") {
+      return { forma: Object.keys(campione.model), fonte: "vinted" };
+    }
+    const riparata = VR.settings.itemRepairs?.[cat]?.formaModello;
+    if (riparata === "lettura" || (Array.isArray(riparata) && riparata.length)) return { forma: riparata, fonte: "riparazione" };
+    return { forma: FORMA_MODELLO_DEDOTTA, fonte: "dedotta" };
+  };
+  /** Il modello letto, nella forma da mandare. forma: elenco di chiavi, oppure "lettura" (cosi' com'e'). */
+  function modelloInForma(m, forma) {
+    if (!m || typeof m !== "object") return null;
+    if (forma === "lettura") return copia(m);
+    const fuori = {};
+    for (const k of Array.isArray(forma) && forma.length ? forma : FORMA_MODELLO_DEDOTTA) {
+      if (k === "suggestion" && !("suggestion" in m)) {
+        fuori.suggestion = String(m.type || "").toLowerCase() === "other" ? m.name ?? m.title ?? null : null;
+      } else {
+        fuori[k] = k in m ? copia(m[k]) : null;
+      }
+    }
+    return fuori;
+  }
+  VR.modelloInForma = modelloInForma;
+
   function campiModello(src, draft, allowed) {
     const modello = intero(src.ontology_model_id) ?? intero(src.model_id) ?? intero(src.model);
     const serie = intero(src.ontology_collection_id) ?? intero(src.collection_id) ?? intero(src.collection);
@@ -575,6 +623,85 @@
       if (campo in draft && draft[campo] != null) continue;
       if (modello != null && /model/i.test(campo) && /(^|_)id$/.test(campo)) draft[campo] = modello;
       if (serie != null && /collection/i.test(campo) && /(^|_)id$/.test(campo)) draft[campo] = serie;
+    }
+  }
+
+  /**
+   * 2.8.0 — Riparazione automatica di un rifiuto di Vinted. Quando Vinted
+   * rifiuta la pubblicazione nominando un campo (errors[].field, risposta 4xx:
+   * l'annuncio NON e' stato creato) e quel campo c'e' nell'annuncio letto ma non
+   * e' partito, o e' partito in un'altra forma, si riprova UNA volta con il
+   * valore dell'annuncio. Niente valori inventati: solo cio' che Vinted stesso ha
+   * restituito in lettura. Cosa ha funzionato si ricorda per la categoria.
+   *  - model: l'altra forma (quella di lettura se e' partita quella di scrittura, e viceversa);
+   *  - altri campi: lo stesso nome, oppure nome + "_id" (size → size_id).
+   * Mai su 401/403/429, 5xx o esito incerto.
+   */
+  VR.riparaBozza = (draft, source, errore) => {
+    const s = Number(errore?.status);
+    if (errore?.incerto || !(s >= 400 && s < 500) || [401, 403, 404, 429].includes(s)) return null;
+    const nomi = [...new Set(nomiCampi(errore))];
+    if (!nomi.length) return null;
+    const L = VR.editorLogica;
+    const vuoto = (v) => (L?.valoreNeutro ? L.valoreNeutro(v) : v == null || v === "");
+    const nuova = copia(draft);
+    const campi = [];
+    let formaModello = null;
+    for (const nome of nomi) {
+      if (nome === "model") {
+        if (!source.model || typeof source.model !== "object") continue;
+        const inviato = JSON.stringify(draft.model ?? null);
+        for (const forma of ["lettura", FORMA_MODELLO_DEDOTTA]) {
+          const m = modelloInForma(source.model, forma);
+          if (JSON.stringify(m) !== inviato) { nuova.model = m; formaModello = forma; campi.push("model"); break; }
+        }
+        continue;
+      }
+      for (const chiave of [nome, `${nome}_id`]) {
+        if (!vuoto(source[chiave]) && vuoto(draft[chiave])) { nuova[chiave] = copia(source[chiave]); campi.push(chiave); break; }
+      }
+    }
+    return campi.length ? { draft: nuova, campi, formaModello } : null;
+  };
+
+  /** Struttura del modello, per la diagnostica: nomi delle chiavi e tipo, mai nomi o testi. */
+  function descriviModello(source, inviata) {
+    const m = source?.model;
+    const chiavi = (o) => (o && typeof o === "object" && !Array.isArray(o) ? Object.keys(o).slice(0, 20) : o === null ? null : typeof o);
+    return {
+      catalogo: source?.catalog_id ?? null,
+      lettura: m && typeof m === "object" ? { chiavi: chiavi(m), tipo: typeof m.type === "string" ? m.type.slice(0, 20) : null, metadata: chiavi(m.metadata) } : m == null ? null : typeof m,
+      ontologia: { modello: source?.ontology_model_id != null, serie: source?.ontology_collection_id != null },
+      inviato: inviata && "model" in inviata ? chiavi(inviata.model) : "assente",
+      forma: VR.formaModello(source?.catalog_id).fonte,
+    };
+  }
+  function segnalaDiagnosiModello(source, inviata, errore) {
+    try {
+      chrome.runtime.sendMessage({ type: "vr:diagnosiModello", dati: { ...descriviModello(source, inviata), riparazione: errore?.riparazioneTentata || null, at: Date.now() } })?.catch?.(() => {});
+    } catch { /* pagina scollegata */ }
+  }
+
+  async function creaConRiparazione(draft, source, sessione, onProgress) {
+    try {
+      return await VR.api.createItem(draft, sessione);
+    } catch (errore) {
+      const r = VR.riparaBozza(draft, source, errore);
+      if (!r) throw errore;
+      onProgress(`Vinted chiede ${r.campi.join(", ")}: riprovo una volta con i dati dell'annuncio…`);
+      let creato;
+      try {
+        creato = await VR.api.createItem(r.draft, sessione);
+      } catch (secondo) {
+        secondo.riparazioneTentata = r.campi;
+        secondo.bozzaInviata = r.draft;
+        throw secondo;
+      }
+      try {
+        chrome.runtime.sendMessage({ type: "vr:ricordaRiparazione", catalogId: source.catalog_id, campi: r.campi, formaModello: r.formaModello })?.catch?.(() => {});
+      } catch { /* pagina scollegata: si rifara' la prossima volta */ }
+      VR.log("riparato e pubblicato:", r.campi);
+      return creato;
     }
   }
 
@@ -595,6 +722,14 @@
     }
 
     campiModello(source, draft, allowed);
+    // 2.8.0: il modello si manda sempre quando l'annuncio ce l'ha, nella forma di scrittura.
+    if (source.model && typeof source.model === "object") {
+      draft.model = modelloInForma(source.model, VR.formaModello(source.catalog_id).forma);
+    }
+    // Campi che una riparazione automatica ha gia' dovuto aggiungere per questa categoria.
+    for (const campo of VR.settings.itemRepairs?.[String(source.catalog_id)]?.campi || []) {
+      if (campo !== "model" && draft[campo] == null && source[campo] != null) draft[campo] = copia(source[campo]);
+    }
     draft.id = null;
     draft.temp_uuid = tempUuid;
     draft.assigned_photos = buildAssignedPhotos(photoIds);
@@ -847,7 +982,7 @@
     onProgress("Pubblico…");
     let created;
     try {
-      created = await VR.api.createItem(draft, uploadSessionId);
+      created = await creaConRiparazione(draft, source, uploadSessionId, onProgress);
     } catch (error) {
       if (deleteOld && deleteFirst) {
         // Il vecchio annuncio e' gia' stato eliminato: che il nuovo esista o no,
@@ -861,7 +996,8 @@
           "controlla l'armadio prima di riprovare.";
       } else if (VR.chiedeModello(error)) {
         error.modello = true;
-        error.message = `${error.message} — ${VR.CONSIGLIO_MODELLO}`;
+        error.message = `${error.message} — ${source.model && typeof source.model === "object" ? VR.CONSIGLIO_MODELLO : VR.CONSIGLIO_SENZA_MODELLO}`;
+        segnalaDiagnosiModello(source, error.bozzaInviata || draft, error);
       }
       throw error;
     }

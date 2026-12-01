@@ -429,9 +429,31 @@
     clearInterval(controlloCollegamento);
     document.querySelectorAll(".vr-bar, .vr-anchor, .vr-queue").forEach((n) => n.remove());
     try {
-      VR.toast?.("Vinted Relist è stato aggiornato: ricarica questa pagina (F5) per continuare.", "warn", { durata: 0, chiave: "scollegata" });
+      VR.toast?.("Vinted Relist è stato aggiornato: ricarica questa pagina (F5) per continuare.", "warn", {
+        durata: 0, chiave: "scollegata", azione: { testo: "Ricarica la pagina", onClick: () => location.reload() },
+      });
     } catch { /* niente */ }
   }, 2000);
+
+  /**
+   * 2.8.0 — Codice della pagina diverso da quello del service worker: la pagina
+   * e' stata aperta prima dell'aggiornamento (si ricarica la pagina), oppure la
+   * cartella e' stata aggiornata ma l'estensione non ancora ricaricata (si
+   * ricarica l'estensione dal popup). Detto una volta, con l'azione giusta.
+   */
+  (async () => {
+    let r = null;
+    try { r = await chrome.runtime.sendMessage({ type: "vr:versione" }); } catch { return; }
+    if (!r?.build || r.build === VR.BUILD) return;
+    const piu = (a, b) => { const x = String(a).split(".").map(Number); const y = String(b).split(".").map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); return false; };
+    if (piu(r.build, VR.BUILD)) {
+      VR.toast?.(`Vinted Relist ${r.build} è installato, ma questa pagina usa ancora il codice ${VR.BUILD}.`, "warn", {
+        durata: 0, chiave: "versione-pagina", azione: { testo: "Ricarica la pagina", onClick: () => location.reload() },
+      });
+    } else {
+      VR.toast?.(`Questa pagina usa il codice ${VR.BUILD}, l'estensione è ancora alla ${r.build}: apri il popup e premi «Installa l'aggiornamento».`, "warn", { durata: 0, chiave: "versione-pagina" });
+    }
+  })();
 
   // 2.3: l'id utente e il dominio li scrive solo il service worker, dal cookie.
   // Prima li scriveva anche la pagina, con le sue deduzioni (vedi currentUserId).

@@ -5,7 +5,7 @@
 Extensión para **Brave y Chrome** que republica tus anuncios de Vinted con un clic, de uno en uno
 o en cola, para devolverlos a lo más alto de los resultados sin rehacerlos a mano.
 
-**Versión 2.7.1** · [Novedades (en italiano)](CHANGELOG.md) · [Comunidad en Discord](https://discord.gg/EPsbQCuAkx) ·
+**Versión 2.8.0** · [Novedades (en italiano)](CHANGELOG.md) · [Comunidad en Discord](https://discord.gg/EPsbQCuAkx) ·
 [Informar de un problema](https://github.com/MashaUP/Vinted_Relist/issues/new?template=segnalazione-bug.yml) ·
 [Apoya el desarrollo en Ko-fi](https://ko-fi.com/mashaup)
 
@@ -34,7 +34,7 @@ Web Store**. **Pruébala primero con un artículo poco importante.**
 
 ## Instalación
 
-1. Descarga **`Vinted_Relist-2.7.1.zip`** desde la
+1. Descarga **`Vinted_Relist-2.8.0.zip`** desde la
    [página de versiones en GitHub](https://github.com/MashaUP/Vinted_Relist/releases) (en
    «Assets») o desde la raíz del repositorio.
 2. Extráelo **en una carpeta permanente**, por ejemplo `Documentos\Vinted_Relist` (no en la
@@ -55,8 +55,9 @@ Web Store**. **Pruébala primero con un artículo poco importante.**
 2. **Descarga el zip**: el popup comprueba su huella SHA-256 y lo guarda en Descargas › Vinted
    Relist. Extráelo **en la carpeta que contiene `Vinted_Relist`**, sustituyendo los archivos (el zip
    ya contiene la carpeta `Vinted_Relist/`).
-3. **Instalar la actualización**: la extensión se recarga. Después recarga las pestañas de Vinted
-   (F5).
+3. **Instalar la actualización**: desde la 2.8 el recuadro aparece solo en la parte superior del
+   popup y del panel en cuanto la extensión ve los archivos nuevos en la carpeta. Luego el mismo
+   recuadro ofrece **Recargar las pestañas de Vinted** para las páginas abiertas antes.
 
 ## Guía rápida
 
@@ -137,10 +138,11 @@ Discord o en un informe de error.
   indica si la pestaña de Vinted está lista. «Sesión caducada»: vuelve a iniciar sesión en Vinted en
   esa pestaña. «Token no encontrado en ninguna forma conocida»: quizá Vinted ha cambiado la página,
   envíanos el diagnóstico en Discord. Un perfil detectado no basta para publicar.
-- **Teléfonos: Vinted pide seleccionar el modelo.** Desde la 2.6 el modelo se copia solo. Si
-  vuelve a pasar: abre el anuncio en Vinted › **Editar** › comprueba el modelo › guarda, y vuelve
-  a intentarlo (la extensión aprende los campos de esa categoría). Si no basta, envíanos el
-  diagnóstico.
+- **Teléfonos: Vinted pide seleccionar el modelo.** Desde la 2.8 el modelo sale en el campo que
+  Vinted comprueba, y si Vinted lo rechaza la extensión reintenta sola una vez con la otra forma. Si
+  vuelve a pasar: abre el anuncio en Vinted › **Editar** › comprueba el modelo › guarda, y vuelve a
+  intentarlo (la extensión aprende la forma que usa Vinted). Si no basta, envíanos el diagnóstico:
+  contiene la estructura del modelo, sin datos personales.
 - **La cola se detiene con «Problema de la extensión».** El motivo aparece en la pausa y en el
   diagnóstico. Normalmente basta con recargar la pestaña de Vinted; luego **Reanudar**. No se
   había enviado nada a Vinted.

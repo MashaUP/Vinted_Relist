@@ -14,7 +14,7 @@ const ZIP_FINTO = Buffer.concat([Buffer.from([0x50, 0x4b, 0x03, 0x04]), Buffer.f
 const SHA_FINTO = require('crypto').createHash('sha256').update(ZIP_FINTO).digest('hex');
 
 async function apri(store, { hash = '', session = {}, versioneRemota = null, statoRemoto = 200, inScheda = false,
-  linkRemoto = null, statoLink = 404, linksPacchetto = LINKS, zip = null, schedeVinted = [], provaScheda = null } = {}) {
+  linkRemoto = null, statoLink = 404, linksPacchetto = LINKS, zip = null, schedeVinted = [], provaScheda = null, disco = '2.0.0', workerBuild = '2.0.0' } = {}) {
   const sorgente = fs.readFileSync(SRC + 'popup.html', 'utf8');
   // Gli script nell'ordine dell'HTML: un file aggiunto alla pagina entra anche nel test.
   const script = [...sorgente.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]);
@@ -30,6 +30,7 @@ async function apri(store, { hash = '', session = {}, versioneRemota = null, sta
   const errori = [];
   w.addEventListener('error', (e) => errori.push(e.message));
   let ricaricata = false;
+  const schedeRicaricate = [];
   w.chrome = {
     storage: {
       local: {
@@ -52,15 +53,16 @@ async function apri(store, { hash = '', session = {}, versioneRemota = null, sta
     runtime: {
       getManifest: () => ({ version: '2.0.0' }),
       getURL: (p) => `chrome-extension://abc/${p}`,
-      sendMessage: async (m) => { messaggi.push(m); return { ok: true }; },
+      sendMessage: async (m) => { messaggi.push(m); if (m.type === 'vr:versione') return workerBuild === 'muto' ? undefined : { ok: true, build: workerBuild }; return { ok: true }; },
       reload: () => { ricaricata = true; },
     },
-    tabs: { query: async () => schedeVinted, sendMessage: async (id, m) => { if (typeof provaScheda === 'function') return provaScheda(id, m); throw new Error('Could not establish connection. Receiving end does not exist.'); }, create: async (o) => schede.push(o.url), getCurrent: async () => (inScheda ? { id: 1 } : undefined) },
+    tabs: { reload: async (id) => { schedeRicaricate.push(id); }, query: async () => schedeVinted, sendMessage: async (id, m) => { if (typeof provaScheda === 'function') return provaScheda(id, m); throw new Error('Could not establish connection. Receiving end does not exist.'); }, create: async (o) => schede.push(o.url), getCurrent: async () => (inScheda ? { id: 1 } : undefined) },
     downloads: { download: async (o) => { scaricati.push(o); return 1; } },
   };
   w.fetch = async function (url) {
     richieste.push(url);
     if (url.endsWith('CHANGELOG.md')) return { ok: true, text: async () => CHANGELOG };
+    if (url.startsWith('chrome-extension://abc/manifest.json')) return { ok: true, json: async () => ({ version: disco }) };
     if (url === 'chrome-extension://abc/links.json') return { ok: true, status: 200, text: async () => linksPacchetto };
     if (/^https:\/\/raw\.githubusercontent\.com\/[^/]+\/[^/]+\/main\/links\.json$/.test(url)) {
       richiesteLink.push({ url, opzioni: arguments[1] });
@@ -84,7 +86,7 @@ async function apri(store, { hash = '', session = {}, versioneRemota = null, sta
   const d = w.document;
   return {
     w, d, store, messaggi, schede, scaricati, richieste, richiesteLink, errori, ascoltatori,
-    appunti: () => appunti, ricaricata: () => ricaricata,
+    appunti: () => appunti, ricaricata: () => ricaricata, schedeRicaricate,
     btn: (testo, radice = d) => [...radice.querySelectorAll('button')].find((b) => b.textContent.trim() === testo),
     tab: (nome) => d.querySelector(`.tab[data-tab="${nome}"]`),
     cambia: async (input, valore) => {
@@ -133,7 +135,7 @@ const EVENTI = [
   ok('contatori: 2 completati, 1 fallito, 9 rimanenti', [...card.querySelectorAll('.counters b')].map((b) => b.textContent).join() === '2,1,0,9');
   ok('in lavorazione niente «Salta»: c\'è «Annulla operazione»', !p.btn('Salta il prossimo') && p.btn('Annulla operazione') && !p.btn('Annulla operazione').disabled);
   p.btn('Pausa').click(); p.btn('Annulla operazione').click(); p.btn('Interrompi').click(); await tick();
-  ok('Pausa/Annulla/Interrompi mandano i comandi', p.messaggi.map((m) => m.type).join() === 'vr:queuePause,vr:queueCancelCurrent,vr:queueStop');
+  ok('Pausa/Annulla/Interrompi mandano i comandi', p.messaggi.map((m) => m.type).filter((t) => t !== 'vr:versione').join() === 'vr:queuePause,vr:queueCancelCurrent,vr:queueStop');
   p.btn('Gestisci coda').click(); await tick();
   ok('«Gestisci coda» apre il menu nella dashboard', p.messaggi.at(-1).type === 'vr:openPage' && p.messaggi.at(-1).pagina === 'src/dashboard.html#coda');
   p.ascoltatori.forEach((f) => f({ vrQueueStep: { newValue: { itemId: '103', step: 'Pubblico…', fase: 'invio' } } }, 'session')); await tick();
@@ -255,6 +257,35 @@ const EVENTI = [
   ok('in pausa si può installare, con avviso', !p.btn('Installa l\'aggiornamento').disabled && /interrotta/.test(p.d.getElementById('reloadWarn').textContent));
   p.btn('Installa l\'aggiornamento').click();
   ok('installa = ricarica dei file locali', p.ricaricata());
+
+  // 2.8.0: riquadro «Installa l'aggiornamento» (aggiorna-ui.js)
+  const riquadro = (q) => { const b = q.d.getElementById('installBox'); return { visibile: !b.hidden, testo: b.textContent, bottone: b.querySelector('button') }; };
+  let q = await apri({});
+  ok('I1. tutto allineato: nessun riquadro', !riquadro(q).visibile);
+  q = await apri({}, { disco: '2.1.0' });
+  let r = riquadro(q);
+  ok('I2. zip nuovo estratto nella cartella: «Installa l\'aggiornamento», con le due versioni', r.visibile && /Vinted Relist 2\.1\.0, in uso c'è ancora la 2\.0\.0/.test(r.testo) && r.bottone?.textContent === "Installa l'aggiornamento", r.testo);
+  r.bottone.click(); await tick();
+  ok('    clic: l\'estensione si ricarica (codice della cartella)', q.ricaricata());
+  q = await apri({}, { workerBuild: '1.9.0' });
+  r = riquadro(q);
+  ok('I3. service worker rimasto al codice vecchio: «aggiornamento a metà», Ricarica l\'estensione', r.visibile && /Aggiornamento a metà: il service worker usa ancora il codice 1\.9\.0/.test(r.testo) && r.bottone?.textContent === "Ricarica l'estensione", r.testo);
+  q = await apri({}, { workerBuild: 'muto' });
+  ok('I4. service worker che non risponde: lo dice', /non risponde/.test(riquadro(q).testo), riquadro(q).testo);
+  q = await apri({}, { schedeVinted: [{ id: 5, url: 'https://www.vinted.fr/member/1', status: 'complete' }, { id: 6, url: 'https://www.vinted.it/x', status: 'complete' }, { id: 7, url: 'https://www.vinted.de/x', status: 'loading' }],
+    provaScheda: (id, m) => (m.type === 'vr:ping' ? (id === 5 ? { build: '1.9.0' } : id === 6 ? { build: '2.0.0' } : null) : { ok: true }) });
+  r = riquadro(q);
+  ok('I5. una scheda con il codice di prima (le altre aggiornate o in caricamento): «Ricarica la scheda di Vinted»', r.visibile && /Una scheda di Vinted ha il codice di prima/.test(r.testo) && r.bottone?.textContent === 'Ricarica la scheda di Vinted', r.testo);
+  r.bottone.click(); await tick(20);
+  ok('    clic: si ricarica solo quella scheda', q.schedeRicaricate.join() === '5', q.schedeRicaricate.join());
+  q = await apri({}, { schedeVinted: [{ id: 8, url: 'https://www.vinted.fr/a', status: 'complete' }] });
+  ok('I6. scheda che non risponde (content script scollegato dopo la ricarica): conta come vecchia', /Una scheda di Vinted/.test(riquadro(q).testo));
+  q = await apri({ vrQueue: { running: true, state: 'working', items: [{ id: '1', status: 'working' }] } }, { disco: '2.1.0' });
+  r = riquadro(q);
+  ok('I7. articolo in pubblicazione: bottone fermo e spiegato', r.bottone?.disabled === true && /in pubblicazione proprio ora/.test(r.testo), r.testo);
+  q = await apri({ vrQueue: { running: true, state: 'waiting', items: [{ id: '1', status: 'pending' }] } }, { disco: '2.1.0' });
+  r = riquadro(q);
+  ok('    coda in attesa: si può, con l\'avviso «interrotta»', r.bottone?.disabled === false && /risulterà «interrotta»/.test(r.testo), r.testo);
 
   // 2.7.0: verifica dello SHA-256 prima di salvare
   const conImpronta = (sha) => ({ version: '2.1.0', zip: 'Vinted_Relist-2.1.0.zip', sha256: sha, notes: ['x'] });

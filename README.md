@@ -5,7 +5,7 @@
 Estensione per **Brave e Chrome** che ripubblica i tuoi annunci Vinted in un clic, uno alla volta
 o in coda, per riportarli in cima ai risultati senza rifarli a mano.
 
-**Versione 2.7.1** · [Novità](CHANGELOG.md) · [Community su Discord](https://discord.gg/EPsbQCuAkx) ·
+**Versione 2.8.0** · [Novità](CHANGELOG.md) · [Community su Discord](https://discord.gg/EPsbQCuAkx) ·
 [Segnala un problema](https://github.com/MashaUP/Vinted_Relist/issues/new?template=segnalazione-bug.yml) ·
 [Supporta lo sviluppo su Ko-fi](https://ko-fi.com/mashaup)
 
@@ -54,7 +54,7 @@ un intervallo tra uno e l'altro.
 
 ## Installazione
 
-1. Scarica **`Vinted_Relist-2.7.1.zip`** dalla pagina della
+1. Scarica **`Vinted_Relist-2.8.0.zip`** dalla pagina della
    [release su GitHub](https://github.com/MashaUP/Vinted_Relist/releases) (tra gli allegati) o
    dalla radice del repository.
 2. Estrailo **in una cartella stabile**, per esempio `Documenti\Vinted_Relist` (non nella cartella
@@ -74,7 +74,9 @@ un intervallo tra uno e l'altro.
 2. **Scarica lo zip**: il popup ne controlla l'impronta SHA-256 e lo salva in Download › Vinted Relist.
    Estrailo **nella cartella che contiene `Vinted_Relist`**, sostituendo i file (lo zip contiene già
    la cartella `Vinted_Relist/`).
-3. **Installa l'aggiornamento**: l'estensione si ricarica. Poi ricarica le schede di Vinted (F5).
+3. **Installa l'aggiornamento**: dalla 2.8 il riquadro compare da solo in cima al popup e alla
+   dashboard appena l'estensione vede i file nuovi nella cartella. Poi lo stesso riquadro propone
+   **Ricarica le schede di Vinted** per le pagine aperte prima.
 
 Un'estensione caricata da cartella non può sostituire i propri file: l'estrazione la fai tu. Se un
 articolo è in pubblicazione il bottone aspetta; una coda attiva risulta «interrotta» e riparte con
@@ -207,9 +209,11 @@ Discord o in una segnalazione.
   dice se la scheda di Vinted è pronta. «Sessione scaduta»: accedi di nuovo a Vinted in quella
   scheda. «Token non trovato nelle forme conosciute»: Vinted potrebbe aver cambiato la pagina,
   manda la diagnostica su Discord. Il profilo rilevato da solo non basta per pubblicare.
-- **Telefoni: Vinted chiede di selezionare il modello.** Dalla 2.6 il modello passa da solo. Se
-  succede ancora: apri l'annuncio su Vinted › **Modifica** › controlla il modello › salva, poi
-  riprova (l'estensione impara i campi della categoria). Se non basta, mandaci la diagnostica.
+- **Telefoni: Vinted chiede di selezionare il modello.** Dalla 2.8 il modello parte nel campo che
+  Vinted controlla, e se Vinted lo rifiuta l'estensione riprova da sola una volta con l'altra forma.
+  Se succede ancora: apri l'annuncio su Vinted › **Modifica** › controlla il modello › salva, poi
+  riprova (l'estensione impara la forma che usa Vinted). Se non basta, mandaci la diagnostica: ha
+  la struttura del modello, senza dati personali.
 - **La coda si ferma con «Problema dell'estensione».** Il motivo è nella pausa e nella
   diagnostica. Di solito basta ricaricare la scheda di Vinted; poi **Riprendi**. Niente era stato
   inviato a Vinted.
